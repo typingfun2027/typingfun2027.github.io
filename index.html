@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key Quest Typing Game</title>
+<meta name="claude:search" content="A typing lesson game with nine levels picked by pressing number keys. Players practice guided lessons with an on-screen keyboard, then play falling words, a car race, balloon pop, memory and bomb defuse games. It has sounds, stats, and typing history and facts in a dark style.">
+<style>
+:root{--bg:#1c1d1f;--card:#26282b;--ink:#e4ddd2;--mut:#aaa59d;--acc:#2f8fb5;--ok:#5fd39a;--bad:#e0566c;--line:#44474c;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;padding:20px}
+main{max-width:880px;margin:auto}
+h1{margin:0;font-size:2rem}h2{margin:0 0 8px}
+p{color:var(--mut);margin:6px 0 14px}
+.card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer;text-align:left}
+button:hover,button:focus-visible{border-color:var(--acc)}
+.list{display:grid;gap:10px}
+kbd{display:inline-block;min-width:1.8em;text-align:center;background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;margin-right:8px;font-weight:700}
+.hud{display:flex;gap:18px;flex-wrap:wrap;font-weight:700;margin-bottom:10px}
+#text{font:1.5rem/1.9 ui-monospace,monospace;word-break:break-word}
+#text .done{color:var(--ok)}#text .cur{background:var(--acc);color:#fff;border-radius:4px}#text .err{background:var(--bad)}
+.prompt{text-align:center}#hint{font-size:1.25rem;color:var(--mut)}
+.big{font-size:clamp(1.7rem,6vw,3rem);font-weight:700;margin:14px 0}
+#cap{display:inline-block;min-width:1.7em;border:2px solid var(--line);border-radius:8px;margin:0 8px;padding:0 8px}
+#board{width:100%;display:block}#board text{fill:var(--ink);font:700 19px ui-monospace,monospace;text-anchor:middle}
+.k{fill:#18191b;stroke:var(--line)}.k.on{fill:var(--acc)}
+#hands{pointer-events:none}#hands line{stroke-linecap:round}
+.skin{opacity:.42;fill:#c4907c}.skin line{stroke:#c4907c}.lit{opacity:.65}.lit line{stroke:#3fb6e0}
+#field{position:relative;height:380px;overflow:hidden;border:2px solid var(--line);border-radius:12px}
+.fall{position:absolute;font:700 1.2rem ui-monospace,monospace;background:var(--card);border:2px solid var(--acc);border-radius:20px;padding:2px 10px;white-space:nowrap}
+.fall b{color:var(--ok)}
+.lane{position:relative;height:56px;border-bottom:3px dashed var(--line);font-size:2rem}
+.car{position:absolute;top:2px;transition:left .15s;transform:scaleX(-1)}
+input{width:100%;font-size:1.1rem;padding:10px;margin-top:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.grid{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}small{color:var(--mut)}
+.ev{display:flex;gap:14px;padding:7px 0;border-bottom:1px solid var(--line)}.ev b{min-width:4.5em;color:#3fb6e0}
+.center{text-align:center}
+.balloon{position:absolute;width:48px;height:58px;border-radius:50%;display:grid;place-items:center;font:700 1.5rem ui-monospace,monospace;color:#fff}
+.fuse{height:14px;border:2px solid var(--line);border-radius:8px;margin-bottom:16px}.fuse i{display:block;height:100%;width:100%;background:#f0883e;border-radius:6px}
+
+/* colorful theme */
+:root{--bg:#120c2e;--card:rgba(255,255,255,.08);--ink:#fff;--mut:#cfc8f0;--acc:#7c4dff;--line:rgba(255,255,255,.18);--ok:#4dffb0;--bad:#ff5d8f}
+body{min-height:100vh;background:linear-gradient(135deg,#1a0b3d,#3b1270,#0b3a6e,#084c4a);background-size:300% 300%;background-attachment:fixed;animation:sky 18s ease infinite}
+@keyframes sky{50%{background-position:100% 100%}}
+h1{font-size:2.4rem;font-weight:900;background:linear-gradient(90deg,#ff5da2,#ffd166,#4dffb0,#4cc9ff,#ff5da2);background-size:200%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 6s linear infinite}
+h1 .ico{color:#fff}
+@keyframes shine{to{background-position:200%}}
+.card{backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:22px;box-shadow:0 12px 34px rgba(0,0,0,.3)}
+button{background:var(--card);border:1px solid var(--line);border-radius:16px;transition:transform .15s,box-shadow .15s,filter .15s}
+button:hover,button:focus-visible{transform:translateY(-3px) scale(1.01);box-shadow:0 10px 26px rgba(124,77,255,.5);filter:brightness(1.15);border-color:#fff}
+button:active{transform:scale(.97)}
+.list button{background:linear-gradient(120deg,hsl(var(--h,260) 75% 42%),hsl(calc(var(--h,260) + 45) 75% 34%))}
+.list button:nth-child(1){--h:330}.list button:nth-child(2){--h:15}.list button:nth-child(3){--h:275}.list button:nth-child(4){--h:145}.list button:nth-child(5){--h:190}.list button:nth-child(6){--h:220}.list button:nth-child(7){--h:295}.list button:nth-child(8){--h:350}.list button:nth-child(9){--h:250}
+.list small{color:#fff}
+kbd{background:#fff;color:#2b1266;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.ev b{color:#ffd166}
+#app>*{animation:rise .4s ease both}#app>:nth-child(2){animation-delay:.06s}#app>:nth-child(3){animation-delay:.12s}#app>:nth-child(4){animation-delay:.18s}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.k{fill:#1d1545;stroke:#6f5bd0}.k.on{fill:#ff3d8b;stroke:#fff;animation:glow .8s ease infinite alternate}
+@keyframes glow{to{filter:drop-shadow(0 0 9px #ff5da2)}}
+.lit line{stroke:#2ee6ff}
+#cap{background:linear-gradient(135deg,#ff5da2,#7c4dff);border-color:#fff;box-shadow:0 0 24px rgba(255,93,162,.7)}
+#text .cur{background:#ff3d8b}
+#field{background:radial-gradient(circle at 50% 0,rgba(76,201,255,.25),transparent 70%)}
+.fall{background:linear-gradient(135deg,#7c4dff,#ff5da2);border-color:#fff;box-shadow:0 0 14px rgba(255,93,162,.6)}
+.balloon{box-shadow:inset -8px -8px 14px rgba(0,0,0,.25),0 0 14px rgba(255,255,255,.3)}
+#big{text-shadow:0 0 30px #4cc9ff}
+.hud span{background:rgba(255,255,255,.12);border-radius:20px;padding:3px 12px}
+.shake{animation:shake .25s}@keyframes shake{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
+.fx{position:fixed;width:9px;height:9px;border-radius:3px;pointer-events:none;z-index:9}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-1770535284850103" crossorigin="anonymous"></script>
+</head>
+<body>
+<main>
+<div class="top"><h1><span class="ico">⌨️</span> Key Quest</h1><button id="snd">🔊 Sound on</button></div>
+<div id="app"></div>
+<input id="in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Type here (tap on phones)" aria-label="Typing input">
+</main>
+<script>
+const LV=[
+{id:0,n:"Home Row",d:"asdf jkl;",w:"as sad dad ask all fall lass flask salad add alfalfa flash half gash has had lad jag shall",
+ l:["asdf jkl; asdf jkl;","sad lad asks dad; a glass flask","a lass had half a salad; dad has a flag","ask dad; a flash falls; all shall ask","a sad lad adds a dash; gals had ham"],fs:25,cpu:8},
+{id:5,n:"Top Row",d:"qwerty uiop",w:"were tree quiet pretty type write your pour tower power wire rope trip top quit two tire port",
+ l:["qwer uiop qwer uiop","we were quite quiet","try to write your story","pour water up the tower","your pretty puppet wore a top"],fs:27,cpu:10},
+{id:6,n:"Bottom Row",d:"zxcv bnm",w:"van cab zinc mix box ban can man numb bomb exam zoom comb verb cave move maze next oxen",
+ l:["zxcv bnm, zxcv bnm,","a man in a van can nap","mix the zinc in a box","the brave cub can move next","zoom back, come back, mix jam"],fs:29,cpu:12},
+{id:1,n:"Easy Words",d:"Short common words",w:"cat dog sun run hat map red blue tree fish book cake moon star frog jump play home ball milk",
+ l:["the cat sat in the sun","a red frog can jump and play","we read a book at home with milk","the dog ran to the big blue ball","a fish and a star under the moon"],fs:33,cpu:15},
+{id:2,n:"Medium",d:"Longer words",w:"planet garden rocket castle dragon window silver orange monkey bridge forest puzzle winter summer travel island",
+ l:["the silver rocket flew past a distant planet","a quiet garden grows behind the old castle","we travel across the bridge into the winter forest","the orange monkey solved a tricky puzzle","every summer a dragon sleeps on the island"],fs:40,cpu:22},
+{id:3,n:"Capitals",d:"Capitals and punctuation",w:"London, Friday! Why? Hello. can't Maya's Don't Tokyo; Wow! Yes, Paris. isn't August Let's",
+ l:["Maya's train leaves London on Friday, at noon.","Why can't we visit Tokyo in August? Let's try!","\"Hurry up,\" said Sam; the show isn't over yet.","Dr. Lee met Ana, Ben, and Carl in Rome.","Wait! Is that Jo's bag? No, it's Kim's."],fs:46,cpu:28},
+{id:7,n:"Numbers",d:"Digits and dates",w:"10 25 47 99 100 365 1874 2026 3.14 7:30 12/25 1,000 86 64 512",
+ l:["1 2 3 4 5 6 7 8 9 0","call 555 0142 at 7:30","there are 365 days and 52 weeks","the race was 42.195 km long","room 108, floor 9, seat 27"],fs:48,cpu:30},
+{id:4,n:"Expert",d:"Numbers and symbols",w:"#42 $9.99 100% a+b=c (x*2) user@mail {key} [0] 3.14 7/8 !important 2026 ^up |pipe| ~home",
+ l:["Order #4821 costs $39.50 (20% off).","let total = (a + b) * 3.14; // ok","Email: sam_07@mail.com | PIN? Never share!","5 < 8 && 9 > 2 ~ {yes} [no] ^top","Save 50% & pay $12.75 by 3/14!"],fs:54,cpu:38},
+{id:8,n:"Code Master",d:"Real code snippets",w:"const let=0; if(x>1) for(;;) =>{} arr[i] !== && || i++ return; print(\"hi\") <div> #main",
+ l:["const sum = (a, b) => a + b;","for (let i = 0; i < 10; i++) {}","if (x !== null && y >= 2) return;","<a href=\"#top\">Back</a>","print(f\"Score: {score * 100}%\")"],fs:60,cpu:45}];
+const app=document.getElementById('app'),inp=document.getElementById('in');
+let muted=false,ac=null;try{muted=localStorage.getItem('kq-mute')==='1'}catch(e){}
+function tone(freqs,dur=.08,type='sine',vol=.12){if(muted)return;try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();
+ freqs.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*dur;o.type=type;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+dur)})}catch(e){}}
+const SFX={key:()=>tone([620],.04,'triangle'),err:()=>tone([150],.14,'square',.07),pop:()=>tone([500,900],.05),win:()=>tone([523,659,784,1047],.12,'triangle'),lose:()=>tone([392,330,262],.18,'sawtooth',.07),boom:()=>tone([120,80,50],.14,'sawtooth',.18),level:()=>tone([440,660],.07)};
+let stats={keys:0,hits:0,games:0,wpm:0,stages:{}};try{Object.assign(stats,JSON.parse(localStorage.getItem('kq-stats'))||{})}catch(e){}
+const save=()=>{try{localStorage.setItem('kq-stats',JSON.stringify(stats))}catch(e){}};
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
+function burst(x,y,n,spread){if(calm.matches)return;for(let i=0;i<n;i++){const p=document.createElement('i');p.className='fx';p.style.cssText=`left:${x}px;top:${y}px;background:hsl(${Math.random()*360} 95% 65%)`;document.body.append(p);
+ const a=Math.random()*6.28,d=spread*(.3+Math.random());p.animate([{transform:'none',opacity:1},{transform:`translate(${Math.cos(a)*d}px,${Math.sin(a)*d+spread*.6}px) rotate(${Math.random()*540}deg)`,opacity:0}],{duration:500+Math.random()*700,easing:'cubic-bezier(.2,.7,.4,1)'}).onfinish=()=>p.remove()}}
+const spark=el=>{if(!el)return;const r=el.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,7,45)};
+const shake=()=>{const m=document.getElementById('app');m.classList.remove('shake');void m.offsetWidth;m.classList.add('shake')};
+const confetti=()=>{for(let i=0;i<5;i++)setTimeout(()=>burst(innerWidth*(.15+Math.random()*.7),innerHeight*(.15+Math.random()*.35),30,160),i*180)};
+const tally=ok=>{stats.keys++;if(ok){stats.hits++;SFX.key();requestAnimationFrame(()=>spark(document.querySelector('#text .cur,#big,#word')))}else{SFX.err();shake()}};
+function toggleSound(){muted=!muted;try{localStorage.setItem('kq-mute',muted?'1':'0')}catch(e){}document.getElementById('snd').textContent=muted?'🔇 Sound off':'🔊 Sound on';SFX.pop()}
+let lv=0,screen='menu' ,key=()=>{},stop=()=>{};
+const pick=a=>a[Math.random()*a.length|0],words=()=>LV[lv].w.split(' ');
+const best=(k,v)=>{try{const id='kq-'+LV[lv].id+k,o=+localStorage.getItem(id)||0;if(v>o)localStorage.setItem(id,v);return Math.max(o,v||0)}catch(e){return v||0}};
+const hud=a=>document.getElementById('hud').innerHTML=a.map(x=>`<span>${x}</span>`).join('');
+const esc=c=>c.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function show(s,html){document.getElementById('app').classList.remove('shake');stop();stop=()=>{};key=()=>{};screen=s;app.innerHTML=html;inp.value='';inp.hidden=s!=='play'&&s!=='modes'||!matchMedia('(pointer:coarse)').matches;if(!inp.hidden)inp.focus()}
+let fact=Math.random()*14|0;
+function details(){const rows=a=>a.map(r=>`<div class="ev"><b>${r[0]}</b><span>${r[1]}</span></div>`).join('');
+ return `<div class="card"><h2>💡 Did you know?</h2><p id="fact" aria-live="polite">${FACTS[fact%FACTS.length]}</p><button id="more">Another fact</button></div>
+<div class="card"><h2>🖐️ Which finger types what</h2>${rows([["Pinkies","Left: Q A Z and 1. Right: P ; / and 0, plus the keys further right. Both reach Shift."],["Ring","Left: W S X and 2. Right: O L . and 9"],["Middle","Left: E D C and 3. Right: I K , and 8"],["Index","Left: R F V T G B, 4 and 5. Right: Y H N U J M, 6 and 7"],["Thumbs","Space bar"]])}</div>
+<div class="card"><h2>🪑 Good typing habits</h2>${rows([["Posture","Sit upright with your feet flat and shoulders relaxed."],["Wrists","Keep them level and light, not bent up or resting hard on the desk."],["Eyes","Look at the screen, not your hands."],["Pace","Get accurate first. Speed follows."],["Breaks","Rest your hands and eyes every so often. Stop if typing hurts."]])}</div>
+<div class="card"><h2>🎮 Game details</h2>${rows([["Lesson","Score 85% accuracy to pass a stage."],["Word Rain","3 lives. A word that lands costs one."],["Race","Finish before the computer car."],["Blaster","30 seconds. A wrong key takes away a point."],["Balloons","5 lives. A balloon that escapes costs one."],["Memory","8 rounds of words."],["Bomb","Each code must be typed before the fuse ends."]])}</div>`}
+function menu(){show('menu',`<p>Press a number <b>1–9</b> to choose your level.</p><div class="list grid">${LV.map((l,i)=>`<button data-go="${i+1}"><kbd>${i+1}</kbd><b>${l.n}</b><br><small>${l.d} · ⭐ ${stats.stages[l.id]||0}/${l.l.length}</small></button>`).join('')}</div>
+<div class="list grid" style="margin-top:14px"><button data-go="h"><kbd>H</kbd>History & facts</button><button data-go="s"><kbd>S</kbd>My stats</button></div>${details()}`)}
+const MODES=[["📘 Lesson","5 stages with the hand guide",()=>lesson(Math.min(stats.stages[LV[lv].id]||0,LV[lv].l.length-1)%LV[lv].l.length)],["🌧️ Word Rain","Type words before they land",rain],["🏎️ Turbo Race","Beat the computer car",race],["🎯 Key Blaster","Hit as many keys as you can in 30s",blaster],["🎈 Balloon Pop","Pop letters before they float away",balloons],["🧠 Memory Flash","Read the word, then type it from memory",memory],["💣 Bomb Defuse","Type the code before the fuse burns out",bomb]];
+function modes(){show('modes',`<div class="card"><h2>Level ${lv+1}: ${LV[lv].n}</h2><p>Press <b>1–7</b> to pick an activity. <b>Esc</b> goes back.</p><div class="list">${MODES.map((m,i)=>`<button data-go="${i+1}"><kbd>${i+1}</kbd><b>${m[0]}</b> · ${m[1]}</button>`).join('')}<button data-go="esc"><kbd>Esc</kbd>Change level</button></div></div>`)}
+const HISTORY=[["1868","Christopher Latham Sholes and co-inventors receive a US patent for a typewriter."],["1873","Sholes and his partners bring the design to E. Remington and Sons to be manufactured."],["1874","The Sholes and Glidden typewriter goes on sale, made by Remington. It introduced many people to the QWERTY layout."],["1878","The Remington No. 2 adds a shift key, so one machine can type capitals and lower case."],["1888","Frank McGurrin wins a well known typing contest using touch typing, without looking at the keys."],["1896","The Underwood typewriter arrives. It helps make it normal to see your words as you type them."],["1936","August Dvorak and William Dealey patent the Dvorak keyboard layout."],["1961","IBM launches the Selectric, which types with a small rotating ball in place of swinging typebars."],["1964","IBM introduces a Selectric that stores typing on magnetic tape, an early step toward word processing."],["1968","Douglas Engelbart demonstrates on-screen editing with a keyboard and a mouse."],["1971","Ray Tomlinson picks the @ symbol for email addresses."],["1981","The IBM PC is released. Its successors shape the keyboards many people use today."],["1984","The Apple Macintosh helps bring the mouse and keyboard pairing to home users."],["2007","The iPhone popularizes typing on a full touchscreen keyboard."]];
+const FACTS=["The small bumps on F and J help your index fingers find home without looking.","TYPEWRITER can be typed using only the top letter row.","STEWARDESSES is a long word typed with the left hand alone.","In typing tests, one word usually counts as 5 characters, including spaces.","QWERTY is named after the first six letters of its top row.","Mark Twain was one of the first authors to give a publisher a typed manuscript.","The space bar is usually pressed with a thumb.","ALASKA uses only keys from the home row.","LOLLIPOP is typed with the right hand alone.","PROPRIETOR uses only letters from the top row.","E is the most common letter in English.","The space bar is the longest key on a standard keyboard.","The quick brown fox jumps over the lazy dog uses every letter of the alphabet.","Touch typing means typing by feel, without looking down at the keys."];
+function history_(){show('info',`<div class="card"><h2>📜 Typing history</h2>${HISTORY.map(h=>`<div class="ev"><b>${h[0]}</b><span>${h[1]}</span></div>`).join('')}</div><div class="card"><h2>💡 Fun facts</h2><ul>${FACTS.map(f=>`<li>${f}</li>`).join('')}</ul></div><div class="list" style="margin-top:14px"><button data-go="esc"><kbd>Esc</kbd>Back to levels</button></div>`)}
+function statsPage(){const done=LV.reduce((a,l)=>a+(stats.stages[l.id]||0),0);
+ show('info',`<div class="card"><h2>📊 My stats</h2>${[["Stages passed",`${done}/${LV.length*5}`],["Games and stages finished",stats.games],["Keys typed",stats.keys],["Accuracy",stats.keys?Math.round(stats.hits/stats.keys*100)+'%':'–'],["Top speed",stats.wpm+' WPM']].map(r=>`<div class="ev"><b>${r[1]}</b><span>${r[0]}</span></div>`).join('')}<p>Saved in this browser only.</p></div><div class="list" style="margin-top:14px"><button data-go="esc"><kbd>Esc</kbd>Back to levels</button></div>`)}
+function go(c){c=c.toLowerCase();if(c==='m'&&screen!=='play')return toggleSound();
+ if(screen==='menu'){if(LV[+c-1]){lv=+c-1;SFX.level();modes()}else if(c==='h')history_();else if(c==='s')statsPage()}
+ else if(screen==='info'){if(c==='esc')menu()}
+ else if(screen==='modes'){if(c==='esc')menu();else if(MODES[+c-1]){SFX.level();MODES[+c-1][2]()}}
+ else if(screen==='end'){if(c==='esc')modes();else if(c==='again')again()}}
+let again=()=>{};
+function end(title,msg,replay){again=replay;stats.games++;save();const lost=/Try|over|wins|BOOM/.test(title);setTimeout(lost?SFX.lose:SFX.win,60);if(!lost)setTimeout(confetti,80);show('end',`<div class="card"><h2>${title}</h2><p>${msg}</p><div class="list"><button data-go="again"><kbd>Enter</kbd>${/passed/.test(title)?'Next stage':'Play again'}</button><button data-go="esc"><kbd>Esc</kbd>Back to activities</button></div></div>`)}
+const shell=body=>`<div class="card"><div class="hud" id="hud"></div>${body}<p style="margin-top:12px">Press <b>Esc</b> to quit.</p></div>`;
+
+/* shared: type a string one character at a time */
+function typer(s,onChange){let i=0,bad=false,hits=0,miss=0,t0=0;
+ const draw=()=>{const el=document.getElementById('text');if(el)el.innerHTML=[...s].map((c,j)=>`<span class="${j<i?'done':j===i?'cur'+(bad?' err':''):''}">${esc(c)}</span>`).join('')};
+ draw();
+ return{draw,press(c){t0=t0||Date.now();tally(c===s[i]);if(c===s[i]){i++;hits++;bad=false}else{miss++;bad=true}draw();onChange(this)},
+ get next(){return s[i]},get progress(){return i/s.length},
+ get wpm(){const m=(Date.now()-t0)/60000;return t0&&m>.02?Math.round(hits/5/m):0},
+ get acc(){return hits+miss?Math.round(hits/(hits+miss)*100):100}}}
+
+const SHIFT={'!':'1','@':'2','#':'3','$':'4','%':'5','^':'6','&':'7','*':'8','(':'9',')':'0','_':'-','+':'=','{':'[','}':']','|':'\\',':':';','"':"'",'<':',','>':'.','?':'/','~':'`'};
+const U=70,ROWS=[
+ [...'`1234567890-='].concat([['delete','delete',1.5]]),
+ [['tab','tab',1.5],...'qwertyuiop[]\\'],
+ [['caps','caps lock',1.75],..."asdfghjkl;'",['enter','enter',1.75]],
+ [['lshift','shift',2.25],...'zxcvbnm,./',['rshift','shift',2.25]],
+ [['','',4],[' ','space',6.5],['','',4]]];
+const POS={};let KEYS='';
+ROWS.forEach((r,y)=>{let x=0;r.forEach(k=>{const[id,label,w]=typeof k==='string'?[k,k.toUpperCase(),1]:k;
+ if(id){const cx=x+w*U/2,cy=y*62+29;POS[id]=[cx,cy];
+  const up=Object.keys(SHIFT).find(c=>SHIFT[c]===id);
+  KEYS+=`<rect class="k" data-k="${id.charCodeAt(0)}-${id.length}" x="${x+3}" y="${y*62+2}" width="${w*U-6}" height="56" rx="8"/>`+(up?`<text x="${cx}" y="${cy-5}">${esc(up)}</text><text x="${cx}" y="${cy+19}">${esc(label)}</text>`:`<text x="${cx}" y="${cy+7}">${esc(label)}</text>`)}
+ x+=w*U})});
+/* fingers 0-3 left pinky to index, 4-7 right index to pinky, 8 thumb */
+const HOME=['a','s','d','f','j','k','l',';'],
+ NAMES=['left pinky','left ring finger','left middle finger','left index finger','right index finger','right middle finger','right ring finger','right pinky'],
+ SETS=['`1qaz','2wsx','3edc','45rtfgvb','67yuhjnm','8ik,','9ol.',"0-=p[]\\;'/"];
+function hands(tips,active){
+ const base=HOME.map((h,i)=>[POS[h][0]+[45,22,4,-18,18,-4,-22,-45][i],[385,365,360,372,372,360,365,385][i]]);
+ const line=(f,t,w,on)=>`<line class="${on?'on':''}" x1="${f[0]}" y1="${f[1]}" x2="${t[0]}" y2="${t[1]+8}" stroke-width="${w}"/>`;
+ let skin='',lit='';
+ [[0,1,2,3],[4,5,6,7]].forEach((ids,h)=>{const cx=(base[ids[0]][0]+base[ids[3]][0])/2,right=h===1;
+  skin+=`<ellipse cx="${cx}" cy="405" rx="115" ry="62"/>`+line([cx,420],[cx+(right?15:-15),520],150);
+  const thumb=[[cx+(right?-75:75),415],[POS[' '][0]+(right?95:-95),POS[' '][1]]];
+  ids.forEach(i=>{const l=line(base[i],tips[i],i===0||i===7?40:48,active.includes(i));active.includes(i)?lit+=l:skin+=l});
+  const l=line(...thumb,54,active.includes(8)&&right);active.includes(8)&&right?lit+=l:skin+=l});
+ return `<g class="skin">${skin}</g><g class="lit">${lit}</g>`}
+function lesson(n=0){
+ show('play',`<div class="card prompt"><div id="hint"></div><div class="big">Type the <span id="cap"></span> key</div><div id="text"></div></div>
+ <div class="card"><div class="hud" id="hud"></div><svg id="board" viewBox="0 0 1015 450" role="img" aria-label="Keyboard with hand guide"><g>${KEYS}</g><g id="hands"></g></svg><p>Press <b>Esc</b> to quit.</p></div>`);
+ const light=t=>{const c=t.next;if(!c)return;const base=SHIFT[c]||c.toLowerCase(),shifted=!!SHIFT[c]||/[A-Z]/.test(c);
+  const f=base===' '?8:SETS.findIndex(x=>x.includes(base)),tips=HOME.map(h=>POS[h]),active=[f],on=[base];
+  if(f>=0&&f<8)tips[f]=POS[base];
+  if(shifted){const p=f<4?7:0,id=f<4?'rshift':'lshift';tips[p]=POS[id];active.push(p);on.push(id)}
+  app.querySelectorAll('.k').forEach(k=>k.classList.toggle('on',on.some(id=>k.dataset.k===`${id.charCodeAt(0)}-${id.length}`)));
+  document.getElementById('hands').innerHTML=hands(tips,active);
+  let move='Use your thumb on:';
+  if(f<8){const [hx,hy]=POS[HOME[f]],[x,y]=POS[base];
+   move=y<hy?`Move your ${NAMES[f]} up to:`:y>hy?`Move your ${NAMES[f]} down to:`:x!==hx?`Stretch your ${NAMES[f]} across to:`:`Keep your ${NAMES[f]} at home on:`}
+  document.getElementById('hint').textContent=(shifted?'Hold Shift. ':'')+move;
+  document.getElementById('cap').textContent=c===' '?'Space':shifted?c:c.toUpperCase();
+  hud([`Stage ${n+1}/${LV[lv].l.length}`,`${t.wpm} WPM`,`${t.acc}% accuracy`])};
+ const t=typer(LV[lv].l[n],t=>{light(t);if(t.progress===1){if(t.acc>=85){const k=LV[lv].id;stats.stages[k]=Math.max(stats.stages[k]||0,n+1);stats.wpm=Math.max(stats.wpm,t.wpm)}const msg=`${t.wpm} WPM, ${t.acc}% accuracy.`;
+  if(t.acc<85)end('Try that one again',msg+' Reach 85% to move on.',()=>lesson(n));
+  else if(n<LV[lv].l.length-1)end('⭐ Stage passed',msg+' Enter goes to the next stage.',()=>lesson(n+1));
+  else end('🏆 Level complete',msg,()=>lesson(0))}});
+ light(t);key=c=>t.press(c)}
+
+function rain(){
+ show('play',shell(`<div id="field"></div>`));
+ const f=document.getElementById('field');let items=[],score=0,lives=3,target=null,spawn=0,last=0,raf;
+ const info=()=>hud([`Score ${score}`,`${'❤️'.repeat(lives)}`,`Best ${best('rain')}`]);
+ const paint=o=>o.el.innerHTML=`<b>${esc(o.w.slice(0,o.i))}</b>${esc(o.w.slice(o.i))}`;
+ const loop=now=>{const dt=Math.min((now-(last||now))/1000,.05);last=now;spawn-=dt;
+  if(spawn<=0){const w=pick(words()),el=document.createElement('div');el.className='fall';f.append(el);const o={w,el,i:0,y:0};paint(o);
+   el.style.left=Math.random()*Math.max(0,f.clientWidth-el.offsetWidth)+'px';items.push(o);spawn=2.8-lv*.15}
+  for(const o of[...items]){o.y+=(LV[lv].fs+Math.min(score,40))*dt;o.el.style.top=o.y+'px';
+   if(o.y>f.clientHeight-34){o.el.remove();items=items.filter(x=>x!==o);if(o===target)target=null;lives--;SFX.err();info()}}
+  if(lives<=0){best('rain',score);return end('🌧️ Game over',`You caught ${score} words. Best: ${best('rain')}.`,rain)}
+  raf=requestAnimationFrame(loop)};
+ key=c=>{if(!target)target=items.filter(o=>o.w[0]===c).sort((a,b)=>b.y-a.y)[0]||null;
+  if(!target||target.w[target.i]!==c)return tally(false);tally(true);target.i++;paint(target);
+  if(target.i===target.w.length){spark(target.el);target.el.remove();items=items.filter(x=>x!==target);target=null;score++;SFX.pop();best('rain',score);info()}};
+ info();raf=requestAnimationFrame(loop);stop=()=>cancelAnimationFrame(raf)}
+
+function race(){
+ const s=Array.from({length:12},()=>pick(words())).join(' ');
+ show('play',shell(`<div class="lane"><span class="car" id="me">🚗</span></div><div class="lane"><span class="car" id="cpu">🚙</span></div><p>🚗 You · 🚙 Computer (${LV[lv].cpu} WPM)</p><div id="text"></div>`));
+ const move=(id,p)=>document.getElementById(id).style.left=`calc(${Math.min(p,1)*100}% - ${Math.min(p,1)*40}px)`;
+ let t0=0,timer;
+ const t=typer(s,t=>{if(!t0){t0=Date.now();timer=setInterval(()=>{const p=(Date.now()-t0)/60000*LV[lv].cpu*5/s.length;move('cpu',p);if(p>=1)end('🚙 Computer wins',`You reached ${Math.round(t.progress*100)}% of the track.`,race)},100)}
+  move('me',t.progress);hud([`${t.wpm} WPM`,`${t.acc}% accuracy`]);if(t.progress===1){best('race',t.wpm);stats.wpm=Math.max(stats.wpm,t.wpm);end('🏁 You win!',`${t.wpm} WPM, ${t.acc}% accuracy. Best winning speed: ${best('race')} WPM.`,race)}});
+ hud(['Start typing to begin the race']);key=c=>t.press(c);stop=()=>clearInterval(timer)}
+
+function blaster(){
+ const pool=[...new Set([...words().join('')])];
+ show('play',shell(`<div id="big" style="font:700 7rem ui-monospace,monospace;text-align:center"></div>`));
+ let cur='',score=0,left=30,started=false,timer;
+ const big=document.getElementById('big'),info=()=>hud([`Score ${score}`,`${left}s`,`Best ${best('blast')}`]);
+ const next=()=>{let c;do c=pick(pool);while(c===cur);cur=c;big.textContent=c;big.style.color=''};
+ key=c=>{if(!started){started=true;timer=setInterval(()=>{left--;info();if(left<=0){best('blast',score);end('🎯 Time!',`Score ${score}. Best: ${best('blast')}.`,blaster)}},1000)}
+  tally(c===cur);if(c===cur){score++;next()}else{score=Math.max(0,score-1);big.style.color='var(--bad)'}info()};
+ next();info();stop=()=>clearInterval(timer)}
+
+function balloons(){
+ const pool=[...new Set([...words().join('')])];
+ show('play',shell(`<div id="field"></div>`));
+ const f=document.getElementById('field');let items=[],score=0,lives=5,spawn=0,last=0,raf;
+ const info=()=>hud([`Popped ${score}`,'❤️'.repeat(lives),`Best ${best('pop')}`]);
+ const loop=now=>{const dt=Math.min((now-(last||now))/1000,.05);last=now;spawn-=dt;
+  if(spawn<=0){const c=pick(pool),el=document.createElement('div');el.className='balloon';el.textContent=c;el.style.background=`hsl(${Math.random()*360} 60% 42%)`;f.append(el);el.style.left=Math.random()*(f.clientWidth-52)+'px';items.push({c,el,y:f.clientHeight});spawn=1.6-lv*.08}
+  for(const o of[...items]){o.y-=(LV[lv].fs*1.3+Math.min(score,40))*dt;o.el.style.top=o.y+'px';if(o.y<-60){o.el.remove();items=items.filter(x=>x!==o);lives--;SFX.err();info()}}
+  if(lives<=0){best('pop',score);return end('🎈 Game over',`You popped ${score}. Best: ${best('pop')}.`,balloons)}
+  raf=requestAnimationFrame(loop)};
+ key=c=>{const o=items.filter(o=>o.c===c).sort((a,b)=>a.y-b.y)[0];tally(!!o);if(o){spark(o.el);o.el.remove();items=items.filter(x=>x!==o);score++;SFX.pop();best('pop',score);info()}};
+ info();raf=requestAnimationFrame(loop);stop=()=>cancelAnimationFrame(raf)}
+
+function memory(){
+ show('play',shell(`<div class="big center" id="word"></div><p class="center" id="note"></p>`));
+ const el=document.getElementById('word'),note=document.getElementById('note');let round=0,score=0,w='',typed='',hidden=false,timer,wait=false;
+ const next=()=>{wait=false;if(round===8){best('mem',score);return end('🧠 Finished',`You remembered ${score} of 8. Best: ${best('mem')}.`,memory)}
+  round++;w=pick(words());typed='';hidden=false;el.textContent=w;note.textContent='Memorize it…';hud([`Round ${round}/8`,`Score ${score}`]);
+  timer=setTimeout(()=>{hidden=true;el.textContent='_'.repeat(w.length);note.textContent='Now type it'},1300+w.length*120)};
+ key=c=>{if(!hidden||wait)return;const ok=c===w[typed.length];tally(ok);
+  if(ok){typed+=c;el.textContent=typed+'_'.repeat(w.length-typed.length);if(typed===w){score++;SFX.pop();wait=true;timer=setTimeout(next,500)}}
+  else{el.textContent=w;note.textContent='Missed. It was this one.';wait=true;timer=setTimeout(next,1300)}};
+ next();stop=()=>clearTimeout(timer)}
+
+function bomb(){
+ show('play',shell(`<div class="big center">💣</div><div class="fuse"><i id="fuse"></i></div><div id="text" class="center"></div>`));
+ let n=0,timer,t,total,left;
+ const next=()=>{const code=Array.from({length:2+Math.min(n,3)},()=>pick(words())).join(' ');total=left=code.length*(60/(LV[lv].cpu*5))*1.3+3;
+  t=typer(code,x=>{if(x.progress===1){n++;SFX.pop();best('bomb',n);next()}});hud([`Defused ${n}`,`Best ${best('bomb')}`])};
+ next();key=c=>{t.press(c)};
+ timer=setInterval(()=>{left-=.1;const f=document.getElementById('fuse');if(f)f.style.width=Math.max(0,left/total*100)+'%';
+  if(left<=0){SFX.boom();end('💥 BOOM',`You defused ${n} bombs. Best: ${best('bomb')}.`,bomb)}},100);
+ stop=()=>clearInterval(timer)}
+
+/* input: physical keyboards use keydown, phone keyboards use the input event */
+function handle(c){if(screen==='play')key(c);else go(c)}
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){e.preventDefault();if(screen==='play')modes();else go('esc');return}
+ if(screen==='end'&&e.key==='Enter'){e.preventDefault();if(!e.repeat)go('again');return}
+ if(e.ctrlKey&&!e.altKey||e.metaKey||e.key.length!==1)return;
+ e.preventDefault();handle(e.key)});
+inp.addEventListener('input',()=>{const v=inp.value.replace(/[‘’]/g,"'").replace(/[“”]/g,'"');inp.value='';for(const c of v)handle(c)});
+app.addEventListener('click',e=>{if(e.target.id==='more'){document.getElementById('fact').textContent=FACTS[++fact%FACTS.length];e.target.blur();SFX.pop()}
+ const b=e.target.closest('[data-go]');if(b){b.blur();go(b.dataset.go)}});
+const snd=document.getElementById('snd');if(muted)snd.textContent='🔇 Sound off';snd.addEventListener('click',()=>{snd.blur();toggleSound()});
+menu();
+</script>
+</body>
+</html>
